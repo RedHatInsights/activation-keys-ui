@@ -90,7 +90,7 @@
     "npm-run-all2": "9.1.0",
     "prettier": "^3.9.6",
     "prop-types": "15.8.1",
-    "stylelint": "^17.0.0",
+    "stylelint": "^18.0.0",
     "stylelint-config-recommended-scss": "17.0.1",
     "stylelint-scss": "7.5.0",
     "ts-patch": "^4.0.0",
