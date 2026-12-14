@@ -101,17 +101,19 @@ describe('ActivationKeys', () => {
   });
 
   it('renders correctly', async () => {
-    const { container } = render(<PageContainer />);
-    await waitFor(() => expect(container).toMatchSnapshot());
+    render(<PageContainer />);
+    expect(await screen.findByText('Activation Keys')).toBeInTheDocument();
+    expect(screen.getByText('Create activation key')).toBeInTheDocument();
+    expect(screen.getByText('Activation Keys Table')).toBeInTheDocument();
   });
 
   describe('when the user call fails', () => {
     def('isError', () => true);
 
     it('renders an error message when user call fails', async () => {
-      const { container } = render(<PageContainer />);
+      render(<PageContainer />);
       await waitFor(() => expect(useOrgID).toHaveBeenCalledTimes(1));
-      expect(container).toMatchSnapshot();
+      expect(await screen.findByText('Unavailable')).toBeInTheDocument();
     });
   });
 
@@ -121,9 +123,9 @@ describe('ActivationKeys', () => {
     });
 
     it('redirects to not authorized page', async () => {
-      const { container } = render(<PageContainer />);
+      render(<PageContainer />);
       await waitFor(() => expect(useOrgID).toHaveBeenCalledTimes(1));
-      expect(container).toMatchSnapshot();
+      expect(await screen.findByText('Not Authorized')).toBeInTheDocument();
     });
   });
 

@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import useOrgID from '../../../hooks/useOrgID';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { def, get } from 'bdd-lazy-var';
@@ -63,9 +63,9 @@ describe('Authentication', () => {
 
   describe('with all permissions', () => {
     it('renders correctly with all permissions', async () => {
-      const { container } = render(<PageContainer />);
+      render(<PageContainer />);
       await waitFor(() => expect(useOrgID).toHaveBeenCalledTimes(1));
-      expect(container).toMatchSnapshot();
+      expect(screen.getByText('Authentication Test Content')).toBeInTheDocument();
     });
   });
 
@@ -75,9 +75,9 @@ describe('Authentication', () => {
     });
 
     it('renders content correctly', async () => {
-      const { container } = render(<PageContainer />);
+      render(<PageContainer />);
       await waitFor(() => expect(useOrgID).toHaveBeenCalledTimes(1));
-      expect(container).toMatchSnapshot();
+      expect(screen.getByText('Authentication Test Content')).toBeInTheDocument();
     });
   });
 
@@ -87,9 +87,10 @@ describe('Authentication', () => {
     });
 
     it('renders the NotAuthorized', async () => {
-      const { container } = render(<PageContainer />);
+      render(<PageContainer />);
       await waitFor(() => expect(useOrgID).toHaveBeenCalledTimes(1));
-      expect(container).toMatchSnapshot();
+      expect(screen.getByText('You do not have access to Activation Keys')).toBeInTheDocument();
+      expect(screen.queryByText('Authentication Test Content')).not.toBeInTheDocument();
     });
   });
 });

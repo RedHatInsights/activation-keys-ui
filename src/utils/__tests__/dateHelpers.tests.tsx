@@ -1,75 +1,73 @@
-import React from 'react';
-import '@testing-library/jest-dom';
 import { printDate, sortByUpdatedAtDate } from '../dateHelpers';
-jest.mock('../../hooks/useActivationKey');
-jest.mock('uuid', () => {
-  return { v4: jest.fn(() => '00000000-0000-0000-0000-000000000000') };
-});
-jest.mock('react-router-dom', () => ({
-  ...jest.requireActual('react-router-dom'),
-  useLocation: () => ({ pathname: '/connector/test-key' })
-}));
-
-jest.mock(
-  '@redhat-cloud-services/frontend-components/Unavailable',
-  // eslint-disable-next-line react/display-name
-  () => () => <div>Unavailable</div>
-);
 
 describe('printDate', () => {
-  it('should return the date in YYYY-MM-DD format for a valid string', () => {
-    const result = printDate('2023-10-21T10:30:00Z');
-    expect(result).toBe('2023-10-21');
+  it('formats a valid date', () => {
+    expect(printDate('2023-10-21T10:30:00Z')).toBe('2023-10-21');
+  });
+
+  it('returns Invalid Date for an empty string', () => {
+    expect(printDate('')).toBe('Invalid Date');
+  });
+
+  it('returns Invalid Date for an invalid string', () => {
+    expect(printDate('invalid date')).toBe('Invalid Date');
+  });
+
+  it('pads single-digit months and days', () => {
+    expect(printDate('2023-01-05T10:30:00Z')).toBe('2023-01-05');
+  });
+
+  it('formats a single-digit month', () => {
+    expect(printDate('2023-01-21T10:30:00Z')).toBe('2023-01-21');
+  });
+
+  it('formats a single-digit day', () => {
+    expect(printDate('2023-10-05T10:30:00Z')).toBe('2023-10-05');
   });
 });
-it('should return "Invalid Date" for an empty string', () => {
-  const result = printDate('');
-  expect(result).toBe('Invalid Date');
-});
-it('should return "Invalid Date" for an invalid date string', () => {
-  const result = printDate('invalid date');
-  expect(result).toBe('Invalid Date');
-});
-it('should correctly format single digit months and days with leading zeros', () => {
-  const result = printDate('2023-10-21T10:30:00Z');
-  expect(result).toBe('2023-10-21');
-});
 
-/**
- * NOTE: `sortByUpdatedAtDate(data, sortDirection)` takes two arguments. The
- * calls below pass `4` as the direction plus two extra arguments, so both the
- * "ascending" and the "descending" case actually exercise the descending
- * branch. Preserved verbatim; worth a follow-up ticket.
- */
-const sortByUpdatedAtDateLoose = sortByUpdatedAtDate as unknown as (
-  data: { name: string; updatedAt: string }[],
-  sortIndex: number,
-  direction: string,
-  columnNames: string[]
-) => { name: string; updatedAt: string }[];
-
-describe('sortActivationKeys', () => {
+describe('sortByUpdatedAtDate', () => {
   const mockData = [
     { name: 'Key1', updatedAt: '2023-10-21T10:30:00Z' },
     { name: 'Key2', updatedAt: '2023-10-19T10:30:00Z' },
     { name: 'Key3', updatedAt: '2023-10-20T10:30:00Z' }
   ];
-  const mockColumnNames = ['name', 'role', 'SLA', 'Usage', 'updatedAt'];
 
-  it('should sort activation key data by date in ascending order', () => {
-    const result = sortByUpdatedAtDateLoose(mockData, 4, 'asc', mockColumnNames);
-    expect(result[0].name).toBe('Key1');
-    expect(result[1].name).toBe('Key3');
-    expect(result[2].name).toBe('Key2');
+  it('sorts dates in ascending order', () => {
+    const result = sortByUpdatedAtDate(mockData, 'asc');
+
+    expect(result.map((key) => key.name)).toEqual(['Key2', 'Key3', 'Key1']);
   });
-  it('should sort activation key data by date in descending order', () => {
-    const result = sortByUpdatedAtDateLoose(mockData, 4, 'desc', mockColumnNames);
-    expect(result[2].name).toBe('Key2');
-    expect(result[1].name).toBe('Key3');
-    expect(result[0].name).toBe('Key1');
+
+  it('sorts dates in descending order', () => {
+    const result = sortByUpdatedAtDate(mockData, 'desc');
+
+    expect(result.map((key) => key.name)).toEqual(['Key1', 'Key3', 'Key2']);
   });
-  it('should return and empty array if the input data is empty', () => {
-    const result = sortByUpdatedAtDateLoose([], 4, 'asc', mockColumnNames);
-    expect(result).toEqual([]);
+
+  it('defaults to ascending order', () => {
+    const result = sortByUpdatedAtDate(mockData);
+
+    expect(result.map((key) => key.name)).toEqual(['Key2', 'Key3', 'Key1']);
+  });
+
+  it('returns an empty array for empty input', () => {
+    expect(sortByUpdatedAtDate([])).toEqual([]);
+  });
+
+  it('handles missing updatedAt values', () => {
+    const data = [
+      { name: 'Key1', updatedAt: undefined },
+      { name: 'Key2', updatedAt: '2023-10-19T10:30:00Z' },
+      { name: 'Key3', updatedAt: undefined }
+    ];
+
+    expect(sortByUpdatedAtDate(data)).toEqual(data);
+  });
+
+  it('does not mutate the original array', () => {
+    sortByUpdatedAtDate(mockData, 'asc');
+
+    expect(mockData.map((key) => key.name)).toEqual(['Key1', 'Key2', 'Key3']);
   });
 });
