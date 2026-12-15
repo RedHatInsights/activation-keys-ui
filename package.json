@@ -24,6 +24,10 @@
     "verbose": true,
     "testRunner": "jest-jasmine2",
     "collectCoverage": true,
+    "coverageThreshold": {"global":{"branches":85,
+    "functions":85,
+    "lines":85,
+    "statements":85}},
     "collectCoverageFrom": [
       "src/**/*.{js,jsx,ts,tsx}",
       "!src/**/*.d.ts",
@@ -38,6 +42,9 @@
     ],
     "setupFiles": [
       "<rootDir>/config/setupTests.js"
+    ],
+    "setupFilesAfterEnv": [
+      "@testing-library/jest-dom"
     ],
     "transformIgnorePatterns": [
       "/node_modules/(?!(lodash-es|@redhat-cloud-services|@openshift|@scalprum|uuid))"
