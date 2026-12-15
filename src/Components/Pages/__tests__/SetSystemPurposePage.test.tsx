@@ -39,6 +39,7 @@ describe('SetSystemPurposePage', () => {
   it('renders a loading state', () => {
     render(<SetSystemPurposePage {...props} isLoading={true} />);
 
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
     expect(screen.queryByLabelText('Role')).not.toBeInTheDocument();
   });
 

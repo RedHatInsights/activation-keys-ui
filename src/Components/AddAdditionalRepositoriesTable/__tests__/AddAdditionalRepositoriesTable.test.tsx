@@ -139,7 +139,12 @@ describe('AddAdditionalRepositoriesTable', () => {
     expect(screen.getByText('No results found')).toBeInTheDocument();
   });
 
-  it('clears all filters', () => {
+  it('clears all filters', async () => {
+    renderTable();
+
+    expect(screen.getByText('Alpha')).toBeInTheDocument();
+    expect(screen.getByText('Beta')).toBeInTheDocument();
+
     mockUseAvailableRepositories.mockReturnValue({
       isLoading: false,
       data: {
@@ -148,117 +153,132 @@ describe('AddAdditionalRepositoriesTable', () => {
       }
     });
 
-    renderTable();
+    fireEvent.click(screen.getByText('Filter name'));
 
-    fireEvent.click(screen.getByText('Clear all filters'));
+    expect(await screen.findByText('No results found')).toBeInTheDocument();
 
-    expect(screen.getByText('No results found')).toBeInTheDocument();
-  });
-
-  it('sorts repositories by label', () => {
-    renderTable();
-
-    fireEvent.click(screen.getByText('Label'));
-
-    expect(mockUseAvailableRepositories).toHaveBeenLastCalledWith(
-      'test-key',
-      1,
-      10,
-      expect.any(Object),
-      'repo_label',
-      'asc'
-    );
-  });
-
-  it('reverses the sort direction', () => {
-    renderTable();
-
-    fireEvent.click(screen.getByText('Label'));
-    fireEvent.click(screen.getByText('Label'));
-
-    expect(mockUseAvailableRepositories).toHaveBeenLastCalledWith(
-      'test-key',
-      1,
-      10,
-      expect.any(Object),
-      'repo_label',
-      'desc'
-    );
-  });
-
-  it('displays only selected repositories', () => {
-    renderTable([repositories[0]]);
-
-    fireEvent.click(screen.getByText('Show selected'));
-
-    expect(screen.getByText('Alpha')).toBeInTheDocument();
+    expect(screen.queryByText('Alpha')).not.toBeInTheDocument();
     expect(screen.queryByText('Beta')).not.toBeInTheDocument();
-  });
 
-  it('sorts selected repositories', () => {
-    renderTable([...repositories]);
-
-    fireEvent.click(screen.getByText('Show selected'));
-    fireEvent.click(screen.getByText('Label'));
-    fireEvent.click(screen.getByText('Label'));
-
-    const rows = screen.getAllByRole('row');
-
-    expect(within(rows[1]).getByText('Beta')).toBeInTheDocument();
-
-    expect(within(rows[2]).getByText('Alpha')).toBeInTheDocument();
-  });
-
-  it('filters selected repositories by name', () => {
-    jest.useFakeTimers();
-
-    try {
-      renderTable([...repositories]);
-
-      fireEvent.click(screen.getByText('Show selected'));
-      fireEvent.click(screen.getByText('Filter name'));
-
-      act(() => {
-        jest.advanceTimersByTime(300);
-      });
-
-      expect(screen.getByText('Alpha')).toBeInTheDocument();
-      expect(screen.queryByText('Beta')).not.toBeInTheDocument();
-    } finally {
-      jest.useRealTimers();
-    }
-  });
-
-  it('filters selected repositories by RPM type', () => {
-    renderTable([...repositories]);
-
-    fireEvent.click(screen.getByText('Show selected'));
-    fireEvent.click(screen.getByText('Filter RPM'));
-
-    expect(screen.getByText('Alpha')).toBeInTheDocument();
-    expect(screen.queryByText('Beta')).not.toBeInTheDocument();
-  });
-
-  it('can change page', () => {
     mockUseAvailableRepositories.mockReturnValue({
       isLoading: false,
       data: {
         body: repositories,
-        pagination: { total: 25 }
+        pagination: { total: 2 }
       }
     });
 
-    renderTable();
+    fireEvent.click(screen.getByText('Clear all filters'));
 
-    fireEvent.click(screen.getAllByLabelText('Go to next page')[0]);
-
-    expect(mockUseAvailableRepositories).toHaveBeenLastCalledWith(
-      'test-key',
-      2,
-      10,
-      expect.any(Object),
-      'repo_name',
-      'asc'
-    );
+    expect(await screen.findByText('Alpha')).toBeInTheDocument();
+    expect(screen.getByText('Beta')).toBeInTheDocument();
+    expect(screen.queryByText('No results found')).not.toBeInTheDocument();
   });
+});
+
+it('sorts repositories by label', () => {
+  renderTable();
+
+  fireEvent.click(screen.getByText('Label'));
+
+  expect(mockUseAvailableRepositories).toHaveBeenLastCalledWith(
+    'test-key',
+    1,
+    10,
+    expect.any(Object),
+    'repo_label',
+    'asc'
+  );
+});
+
+it('reverses the sort direction', () => {
+  renderTable();
+
+  fireEvent.click(screen.getByText('Label'));
+  fireEvent.click(screen.getByText('Label'));
+
+  expect(mockUseAvailableRepositories).toHaveBeenLastCalledWith(
+    'test-key',
+    1,
+    10,
+    expect.any(Object),
+    'repo_label',
+    'desc'
+  );
+});
+
+it('displays only selected repositories', () => {
+  renderTable([repositories[0]]);
+
+  fireEvent.click(screen.getByText('Show selected'));
+
+  expect(screen.getByText('Alpha')).toBeInTheDocument();
+  expect(screen.queryByText('Beta')).not.toBeInTheDocument();
+});
+
+it('sorts selected repositories', () => {
+  renderTable([...repositories]);
+
+  fireEvent.click(screen.getByText('Show selected'));
+  fireEvent.click(screen.getByText('Label'));
+  fireEvent.click(screen.getByText('Label'));
+
+  const rows = screen.getAllByRole('row');
+
+  expect(within(rows[1]).getByText('Beta')).toBeInTheDocument();
+
+  expect(within(rows[2]).getByText('Alpha')).toBeInTheDocument();
+});
+
+it('filters selected repositories by name', () => {
+  jest.useFakeTimers();
+
+  try {
+    renderTable([...repositories]);
+
+    fireEvent.click(screen.getByText('Show selected'));
+    fireEvent.click(screen.getByText('Filter name'));
+
+    act(() => {
+      jest.advanceTimersByTime(300);
+    });
+
+    expect(screen.getByText('Alpha')).toBeInTheDocument();
+    expect(screen.queryByText('Beta')).not.toBeInTheDocument();
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+it('filters selected repositories by RPM type', () => {
+  renderTable([...repositories]);
+
+  fireEvent.click(screen.getByText('Show selected'));
+  fireEvent.click(screen.getByText('Filter RPM'));
+
+  expect(screen.getByText('Alpha')).toBeInTheDocument();
+  expect(screen.queryByText('Beta')).not.toBeInTheDocument();
+});
+
+it('can change page', () => {
+  mockUseAvailableRepositories.mockReturnValue({
+    isLoading: false,
+    data: {
+      body: repositories,
+      pagination: { total: 25 }
+    }
+  });
+
+  renderTable();
+
+  fireEvent.click(screen.getAllByLabelText('Go to next page')[0]);
+
+  expect(mockUseAvailableRepositories).toHaveBeenLastCalledWith(
+    'test-key',
+    2,
+    10,
+    expect.any(Object),
+    'repo_name',
+    'asc'
+  );
 });

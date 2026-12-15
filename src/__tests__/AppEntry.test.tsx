@@ -67,7 +67,7 @@ describe('AppEntry', () => {
 
     expect(screen.getByText(/"retry":3/)).toBeInTheDocument();
 
-    expect(screen.getByText(/"retryDelay":1000/)).toBeInTheDocument();
+    expect(screen.getByText(/"retryDelay":1000\s*[,}]/)).toBeInTheDocument();
 
     expect(screen.getByText(/"refetchOnWindowFocus":false/)).toBeInTheDocument();
 

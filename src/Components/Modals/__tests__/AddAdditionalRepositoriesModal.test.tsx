@@ -135,7 +135,9 @@ describe('Add Additional Repositories Modal', () => {
       mutate.mock.calls[0][1].onSuccess();
     });
 
-    expect(addSuccessNotification).toHaveBeenCalledWith(expect.stringContaining('test-key'));
+    expect(addSuccessNotification).toHaveBeenCalledWith(
+      "Repositories have been added for 'test-key'"
+    );
 
     expect(invalidateQueries).toHaveBeenCalledWith({
       queryKey: ['activation_key_test-key']
