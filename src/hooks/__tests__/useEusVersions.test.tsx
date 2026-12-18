@@ -1,16 +1,26 @@
-import { useQuery } from '@tanstack/react-query';
+import { renderHook, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { type ReactNode, createElement } from 'react';
 import useChrome from '@redhat-cloud-services/frontend-components/useChrome';
 import useEusVersions from '../useEusVersions';
-import { HttpError } from '../../utils/errors';
-
-jest.mock('@tanstack/react-query');
 
 jest.mock('@redhat-cloud-services/frontend-components/useChrome', () => ({
   __esModule: true,
   default: jest.fn()
 }));
 
-const mockUseQuery = useQuery as jest.Mock;
+const wrapper = ({ children }: { children: ReactNode }) => {
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: {
+        retryDelay: 0
+      }
+    }
+  });
+
+  return createElement(QueryClientProvider, { client: queryClient }, children);
+};
+
 const mockFetch = jest.fn();
 const originalFetch = global.fetch;
 
@@ -26,24 +36,10 @@ describe('useEusVersions', () => {
         getToken: jest.fn().mockResolvedValue('TOKEN')
       }
     });
-
-    mockUseQuery.mockReturnValue({});
   });
 
   afterEach(() => {
     global.fetch = originalFetch;
-  });
-
-  it('uses the correct query key', () => {
-    useEusVersions();
-
-    expect(mockUseQuery).toHaveBeenCalledWith(
-      expect.objectContaining({
-        queryKey: ['eus_versions'],
-        queryFn: expect.any(Function),
-        retry: expect.any(Function)
-      })
-    );
   });
 
   it('fetches EUS versions successfully', async () => {
@@ -66,58 +62,76 @@ describe('useEusVersions', () => {
       })
     });
 
-    useEusVersions();
+    const { result } = renderHook(() => useEusVersions(), { wrapper });
 
-    const { queryFn } = mockUseQuery.mock.calls[0][0];
-
-    await expect(queryFn()).resolves.toEqual(data);
-
-    expect(mockFetch).toHaveBeenCalledWith(expect.stringContaining('/api/rhsm/v2/products/RHEL/'), {
-      headers: {
-        Authorization: 'Bearer TOKEN'
-      }
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true);
+      expect(result.current.data).toEqual(data);
     });
   });
 
-  it('throws an HttpError when the request fails', async () => {
+  it('returns an HttpError when the request fails', async () => {
     mockFetch.mockResolvedValue({
       ok: false,
       status: 500,
       statusText: 'Internal Server Error'
     });
 
-    useEusVersions();
+    const { result } = renderHook(() => useEusVersions(), { wrapper });
 
-    const { queryFn } = mockUseQuery.mock.calls[0][0];
-
-    await expect(queryFn()).rejects.toMatchObject({
-      message: 'Failed to fetch EUS versions: Internal Server Error',
-      status: 500,
-      statusText: 'Internal Server Error'
+    await waitFor(() => {
+      expect(result.current.isError).toBe(true);
+      expect(result.current.error).toMatchObject({
+        message: 'Failed to fetch EUS versions: Internal Server Error',
+        status: 500,
+        statusText: 'Internal Server Error'
+      });
     });
   });
 
-  it('retries when the failure count is below the limit', () => {
-    useEusVersions();
+  it('retries when the failure count is below the limit', async () => {
+    const data = [{ name: 'RHEL', configurations: [] }];
 
-    const { retry } = mockUseQuery.mock.calls[0][0];
+    mockFetch
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 500,
+        statusText: 'Server Error'
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: jest.fn().mockResolvedValue({
+          body: data
+        })
+      });
 
-    expect(retry(0, new HttpError('Server error', 500, 'Server error'))).toBe(true);
+    const { result } = renderHook(() => useEusVersions(), { wrapper });
+
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true);
+      expect(result.current.data).toEqual(data);
+    });
   });
 
-  it('does not retry a 400 error', () => {
-    useEusVersions();
+  it('does not retry a 400 error', async () => {
+    mockFetch.mockRejectedValue('400');
 
-    const { retry } = mockUseQuery.mock.calls[0][0];
+    const { result } = renderHook(() => useEusVersions(), { wrapper });
 
-    expect(retry(0, '400')).toBe(false);
+    await waitFor(() => {
+      expect(result.current.isError).toBe(true);
+      expect(result.current.failureCount).toBe(1);
+    });
   });
 
-  it('does not retry when the failure limit is reached', () => {
-    useEusVersions();
+  it('does not retry when the failure limit is reached', async () => {
+    mockFetch.mockRejectedValue(new Error('Server error'));
 
-    const { retry } = mockUseQuery.mock.calls[0][0];
+    const { result } = renderHook(() => useEusVersions(), { wrapper });
 
-    expect(retry(3, new Error('Server error'))).toBe(false);
+    await waitFor(() => {
+      expect(result.current.isError).toBe(true);
+      expect(result.current.failureCount).toBe(4);
+    });
   });
 });

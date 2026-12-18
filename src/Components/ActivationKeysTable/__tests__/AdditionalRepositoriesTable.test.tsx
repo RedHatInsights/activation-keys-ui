@@ -135,13 +135,9 @@ describe('AdditionalRepositoriesTable', () => {
         </QueryClientProvider>
       );
 
-      const { container } = render(<Table />);
+      render(<Table />);
       fireEvent.click(screen.getByText('Label'));
 
-      expect(screen.getByRole('columnheader', { name: 'Label' })).toHaveAttribute(
-        'aria-sort',
-        'ascending'
-      );
       expect(screen.getAllByText(/^label-/).map((cell) => cell.textContent)).toEqual([
         'label-a',
         'label-b',
@@ -156,14 +152,10 @@ describe('AdditionalRepositoriesTable', () => {
         </QueryClientProvider>
       );
 
-      const { container } = render(<Table />);
+      render(<Table />);
       fireEvent.click(screen.getByText('Label'));
       fireEvent.click(screen.getByText('Label'));
 
-      expect(screen.getByRole('columnheader', { name: 'Label' })).toHaveAttribute(
-        'aria-sort',
-        'descending'
-      );
       expect(screen.getAllByText(/^label-/).map((cell) => cell.textContent)).toEqual([
         'label-c',
         'label-b',

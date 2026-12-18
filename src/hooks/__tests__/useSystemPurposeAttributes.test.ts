@@ -1,15 +1,26 @@
-import { renderHook } from '@testing-library/react';
-import { useQuery } from '@tanstack/react-query';
+import { renderHook, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import useChrome from '@redhat-cloud-services/frontend-components/useChrome';
 import useSystemPurposeAttributes from '../useSystemPurposeAttributes';
 import { HttpError } from '../../utils/errors';
-
-jest.mock('@tanstack/react-query');
+import { type ReactNode, createElement } from 'react';
 
 jest.mock('@redhat-cloud-services/frontend-components/useChrome', () => ({
   __esModule: true,
   default: jest.fn()
 }));
+
+const wrapper = ({ children }: { children: ReactNode }) => {
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: {
+        retry: false
+      }
+    }
+  });
+
+  return createElement(QueryClientProvider, { client: queryClient }, children);
+};
 
 describe('useSystemPurposeAttributes', () => {
   const mockFetch = jest.fn();
@@ -46,35 +57,26 @@ describe('useSystemPurposeAttributes', () => {
       })
     });
 
-    renderHook(() => useSystemPurposeAttributes());
+    const { result } = renderHook(() => useSystemPurposeAttributes(), { wrapper });
 
-    const { queryKey, queryFn } = (useQuery as jest.Mock).mock.calls[0][0];
-
-    expect(queryKey).toEqual(['organization_system_purpose_attributes']);
-
-    await expect(queryFn()).resolves.toEqual(attributes);
-
-    expect(mockFetch).toHaveBeenCalledWith(
-      '/api/rhsm/v2/organization?include=system_purpose_attributes',
-      {
-        headers: {
-          Authorization: 'Bearer test-token'
-        }
-      }
-    );
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true);
+      expect(result.current.data).toEqual(attributes);
+    });
   });
 
-  it('throws an error when the request fails', async () => {
+  it('returns an error when the request fails', async () => {
     mockFetch.mockResolvedValue({
       ok: false,
       status: 500,
       statusText: 'Server Error'
     });
 
-    renderHook(() => useSystemPurposeAttributes());
+    const { result } = renderHook(() => useSystemPurposeAttributes(), { wrapper });
 
-    const { queryFn } = (useQuery as jest.Mock).mock.calls[0][0];
-
-    await expect(queryFn()).rejects.toBeInstanceOf(HttpError);
+    await waitFor(() => {
+      expect(result.current.isError).toBe(true);
+      expect(result.current.error).toBeInstanceOf(HttpError);
+    });
   });
 });

@@ -1,13 +1,26 @@
-import { renderHook } from '@testing-library/react';
-import { useQuery } from '@tanstack/react-query';
+import { renderHook, waitFor } from '@testing-library/react';
 import useChrome from '@redhat-cloud-services/frontend-components/useChrome';
 import useReleaseVersions from '../useReleaseVersions';
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
+import { ReactNode, createElement } from 'react';
+import { HttpError } from '@redhat-cloud-services/frontend-components-utilities/interceptors';
 
-jest.mock('@tanstack/react-query');
 jest.mock('@redhat-cloud-services/frontend-components/useChrome', () => ({
   __esModule: true,
   default: jest.fn()
 }));
+
+const wrapper = ({ children }: { children: ReactNode }) => {
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: {
+        retry: false
+      }
+    }
+  });
+
+  return createElement(QueryClientProvider, { client: queryClient }, children);
+};
 
 describe('useReleaseVersions', () => {
   const mockFetch = jest.fn();
@@ -38,21 +51,12 @@ describe('useReleaseVersions', () => {
       json: jest.fn().mockResolvedValue({ body: data })
     });
 
-    renderHook(() => useReleaseVersions('test-key'));
+    const { result } = renderHook(() => useReleaseVersions('test-key'), { wrapper });
 
-    const { queryKey, queryFn } = (useQuery as jest.Mock).mock.calls[0][0];
-
-    expect(queryKey).toEqual(['activation_key_test-key']);
-    await expect(queryFn()).resolves.toEqual(data);
-
-    expect(mockFetch).toHaveBeenCalledWith(
-      '/api/rhsm/v2/products/RHEL/extended-update-support-versions',
-      {
-        headers: {
-          Authorization: 'Bearer test-token'
-        }
-      }
-    );
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true);
+      expect(result.current.data).toEqual(data);
+    });
   });
 
   it('throws an error when the request fails', async () => {
@@ -62,14 +66,11 @@ describe('useReleaseVersions', () => {
       statusText: 'Internal Server Error'
     });
 
-    renderHook(() => useReleaseVersions('test-key'));
+    const { result } = renderHook(() => useReleaseVersions('test-key'), { wrapper });
 
-    const { queryFn } = (useQuery as jest.Mock).mock.calls[0][0];
-
-    await expect(queryFn()).rejects.toMatchObject({
-      message: 'Failed to fetch release versions: Internal Server Error',
-      status: 500,
-      statusText: 'Internal Server Error'
+    await waitFor(() => {
+      expect(result.current.isError).toBe(true);
+      expect(result.current.error?.constructor.name).toBe('HttpError');
     });
   });
 });

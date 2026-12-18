@@ -24,9 +24,8 @@ jest.mock('../../Modals/ActivationKeyWizard', () => ({
   }) =>
     isOpen ? (
       <div>
-                <span>{isEditMode ? 'Edit Wizard' : 'Create Wizard'}</span>
-                <button onClick={handleModalToggle}>          Close Wizard         </button>
-              
+        <span>{isEditMode ? 'Edit Wizard' : 'Create Wizard'}</span>
+        <button onClick={handleModalToggle}> Close Wizard</button>
       </div>
     ) : null
 }));
@@ -44,17 +43,10 @@ jest.mock('../../Modals/DeleteActivationKeyConfirmationModal', () => ({
   }) =>
     isOpen ? (
       <div>
-                <span>Delete Modal</span>
-                <span>{name}</span>
-                
-        <button onClick={() => handleModalToggle(name, false)}>
-                    Cancel Delete         
-        </button>
-                
-        <button onClick={() => handleModalToggle(name, true)}>
-                    Confirm Delete         
-        </button>
-              
+        <span>Delete Modal</span>
+        <span>{name}</span>
+        <button onClick={() => handleModalToggle(name, false)}>Cancel Delete         </button>
+        <button onClick={() => handleModalToggle(name, true)}>Confirm Delete         </button>
       </div>
     ) : null
 }));

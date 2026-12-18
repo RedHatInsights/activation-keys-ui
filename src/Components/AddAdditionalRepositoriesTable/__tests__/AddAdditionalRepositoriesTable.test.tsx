@@ -14,16 +14,10 @@ jest.mock('../AddAdditionalRepositoriesToolbar', () => ({
   isMultiRepositoryFilter: (filter: { value: unknown }) => Array.isArray(filter.value),
   default: jest.fn(({ filters, pagination, setOnlyShowSelectedRepositories }) => (
     <>
-            
-      <button onClick={() => setOnlyShowSelectedRepositories(true)}>
-                Show selected       
-      </button>
-            
-      <button onClick={() => filters.repo_name.set('Alpha')}>        Filter name       </button>
-            
-      <button onClick={() => filters.rpm_type.set(['binary'])}>        Filter RPM       </button>
-            {pagination}
-          
+      <button onClick={() => setOnlyShowSelectedRepositories(true)}>Show selected</button>
+      <button onClick={() => filters.repo_name.set('Alpha')}>Filter name</button>
+      <button onClick={() => filters.rpm_type.set(['binary'])}>Filter RPM</button>
+      {pagination}
     </>
   ))
 }));
