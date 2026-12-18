@@ -1,9 +1,0 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
-
-exports[`ActivationKey when the user call fails renders an error message when user call fails 1`] = `
-<div>
-  <div>
-    Unavailable
-  </div>
-</div>
-`;

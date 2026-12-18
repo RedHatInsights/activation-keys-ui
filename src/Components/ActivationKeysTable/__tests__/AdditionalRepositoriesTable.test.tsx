@@ -1,7 +1,7 @@
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react';
-import AdditionalRepositoriesTable from '../AdditionalRepositoriesTable';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import AdditionalRepositoriesTable from '../../AdditionalRepositoriesTable/AdditionalRepositoriesTable';
 import { def, get } from 'bdd-lazy-var';
 import '@testing-library/jest-dom';
 import useAvailableRepositories from '../../../hooks/useAvailableRepositories';
@@ -74,9 +74,12 @@ describe('AdditionalRepositoriesTable', () => {
       </QueryClientProvider>
     );
 
-    const { container } = render(<Table />);
+    render(<Table />);
 
-    expect(container).toMatchSnapshot();
+    expect(screen.getByText('Name')).toBeInTheDocument();
+    expect(screen.getByText('Label')).toBeInTheDocument();
+    expect(screen.getByText('label-a')).toBeInTheDocument();
+    expect(screen.getByText('label-b')).toBeInTheDocument();
   });
 
   describe('when row column headings are clicked', () => {
@@ -99,10 +102,13 @@ describe('AdditionalRepositoriesTable', () => {
         </QueryClientProvider>
       );
 
-      const { container } = render(<Table />);
+      render(<Table />);
       fireEvent.click(screen.getByText('Name'));
 
-      expect(container).toMatchSnapshot();
+      expect(screen.getByRole('columnheader', { name: 'Name' })).toHaveAttribute(
+        'aria-sort',
+        'ascending'
+      );
     });
 
     it('can sort by name, reversed', () => {
@@ -112,11 +118,14 @@ describe('AdditionalRepositoriesTable', () => {
         </QueryClientProvider>
       );
 
-      const { container } = render(<Table />);
+      render(<Table />);
       fireEvent.click(screen.getByText('Name'));
       fireEvent.click(screen.getByText('Name'));
 
-      expect(container).toMatchSnapshot();
+      expect(screen.getByRole('columnheader', { name: 'Name' })).toHaveAttribute(
+        'aria-sort',
+        'descending'
+      );
     });
 
     it('can sort by label', () => {
@@ -126,10 +135,14 @@ describe('AdditionalRepositoriesTable', () => {
         </QueryClientProvider>
       );
 
-      const { container } = render(<Table />);
+      render(<Table />);
       fireEvent.click(screen.getByText('Label'));
 
-      expect(container).toMatchSnapshot();
+      expect(screen.getAllByText(/^label-/).map((cell) => cell.textContent)).toEqual([
+        'label-a',
+        'label-b',
+        'label-c'
+      ]);
     });
 
     it('can sort by label, reversed', () => {
@@ -139,11 +152,15 @@ describe('AdditionalRepositoriesTable', () => {
         </QueryClientProvider>
       );
 
-      const { container } = render(<Table />);
+      render(<Table />);
       fireEvent.click(screen.getByText('Label'));
       fireEvent.click(screen.getByText('Label'));
 
-      expect(container).toMatchSnapshot();
+      expect(screen.getAllByText(/^label-/).map((cell) => cell.textContent)).toEqual([
+        'label-c',
+        'label-b',
+        'label-a'
+      ]);
     });
   });
 
@@ -158,11 +175,13 @@ describe('AdditionalRepositoriesTable', () => {
         </QueryClientProvider>
       );
 
-      const { container } = render(<Table />);
+      render(<Table />);
       const nextPage = screen.getAllByLabelText('Go to next page')[0];
       fireEvent.click(nextPage);
 
-      expect(container).toMatchSnapshot();
+      expect(screen.getByText('label-10')).toBeInTheDocument();
+      expect(screen.getByText('label-11')).toBeInTheDocument();
+      expect(screen.queryByText('label-0')).not.toBeInTheDocument();
     });
     it('can change per page', () => {
       const Table = () => (
@@ -171,14 +190,14 @@ describe('AdditionalRepositoriesTable', () => {
         </QueryClientProvider>
       );
 
-      const { container } = render(<Table />);
+      render(<Table />);
       const PaginationTop = screen.getByLabelText('pagination-top');
-      const arrowIcon = (PaginationTop.children[1].firstChild as Element).children[1];
-      fireEvent.click(arrowIcon);
-      const perPageAmout = screen.getByText('20 per page');
-      fireEvent.click(perPageAmout);
+      fireEvent.click(within(PaginationTop).getByRole('button', { name: /1\s*-\s*10/ }));
+      fireEvent.click(screen.getByText('20 per page'));
 
-      expect(container).toMatchSnapshot();
+      expect(screen.getByText('label-0')).toBeInTheDocument();
+      expect(screen.getByText('label-11')).toBeInTheDocument();
+      expect(screen.getAllByRole('row')).toHaveLength(13);
     });
   });
 });

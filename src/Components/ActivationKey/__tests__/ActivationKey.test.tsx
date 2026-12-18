@@ -131,9 +131,9 @@ describe('ActivationKey', () => {
     def('isError', () => true);
 
     it('renders an error message when user call fails', async () => {
-      const { container } = render(<PageContainer />);
+      render(<PageContainer />);
       await waitFor(() => expect(useOrgID).toHaveBeenCalledTimes(1));
-      expect(container).toMatchSnapshot();
+      expect(screen.getByText('Unavailable')).toBeInTheDocument();
     });
   });
 

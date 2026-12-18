@@ -1,6 +1,6 @@
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import ActivationKeysTable from '../ActivationKeysTable';
 import useActivationKeys from '../../../hooks/useActivationKeys';
 import { def, get } from 'bdd-lazy-var';
@@ -68,18 +68,20 @@ describe('ActivationKeysTable', () => {
   });
 
   it('renders correctly', () => {
-    const { container } = render(<Table />);
+    render(<Table />);
 
-    expect(container).toMatchSnapshot();
+    expect(screen.getByText('Key Name')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'A' })).toBeInTheDocument();
+    expect(screen.getByText('Not Available')).toBeInTheDocument();
   });
 
   describe('when loading', () => {
     def('loading', () => true);
 
     it('renders the loading state', () => {
-      const { container } = render(<Table />);
+      render(<Table />);
 
-      expect(container).toMatchSnapshot();
+      expect(screen.getByRole('progressbar')).toBeInTheDocument();
     });
   });
 
@@ -87,9 +89,9 @@ describe('ActivationKeysTable', () => {
     def('error', () => true);
 
     it('renders the error state', () => {
-      const { container } = render(<Table />);
+      render(<Table />);
 
-      expect(container).toMatchSnapshot();
+      expect(screen.getByText('Unavailable')).toBeInTheDocument();
     });
   });
 });
